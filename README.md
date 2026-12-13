@@ -1,6 +1,6 @@
 # Game design and pacing
 
-**[Read the ranked top ten and prototype plan](research/game-concepts/top-ten.md)**
+**[December 12 chart analysis and revised top ten](research/game-concepts/trend-shortlist-2026-12-12.md)** · [Earlier shortlist](research/game-concepts/top-ten.md)
 
 Research on Roblox animal collection games and a small experiment in balancing an original progression loop.
 

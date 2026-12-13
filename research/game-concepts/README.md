@@ -1,6 +1,6 @@
 # Which action earns another try?
 
-**[Read the ranked top ten and prototype plan](top-ten.md)**
+**[December 12 chart analysis and revised top ten](trend-shortlist-2026-12-12.md)** · [Earlier shortlist](top-ten.md)
 
 [36 candidates with scores and individual risks](candidates.csv)
 
