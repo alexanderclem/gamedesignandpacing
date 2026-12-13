@@ -1,5 +1,7 @@
 # Gameplay and pacing field guide
 
+**[Read the ranked top ten and prototype plan](game-concepts/top-ten.md)**
+
 12 December 2026 · Ten Roblox references · Research and prototypes only
 
 Start with [the opening comparison](onboarding/README.md), then [the concept screen](game-concepts/README.md). For a design meeting, ask what the player can change on attempt two, what the weakest ordinary outcome still advances and what makes the first full roster interesting.

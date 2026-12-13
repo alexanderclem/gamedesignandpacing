@@ -1,5 +1,7 @@
 # Which action earns another try?
 
+**[Read the ranked top ten and prototype plan](top-ten.md)**
+
 [36 candidates with scores and individual risks](candidates.csv)
 
 These are proposed working titles and mechanics. Originality here means independently brainstormed. Titles have not been cleared for publication. Scores represent my design judgment before testing. The ranking is useful for choosing unlike prototypes, not forecasting success.

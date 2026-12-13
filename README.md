@@ -1,5 +1,7 @@
 # Game design and pacing
 
+**[Read the ranked top ten and prototype plan](research/game-concepts/top-ten.md)**
+
 Research on Roblox animal collection games and a small experiment in balancing an original progression loop.
 
 | Start here | What's inside |
