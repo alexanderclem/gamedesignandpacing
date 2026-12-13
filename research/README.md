@@ -1,5 +1,7 @@
 # Gameplay and pacing field guide
 
+**[Mine a Rock for Gems and nine other one-action games](game-concepts/mine-a-rock-for-gems.md)** · December 13 · Ranked concepts and prototype pacing
+
 **[December 12 chart analysis and revised top ten](game-concepts/trend-shortlist-2026-12-12.md)** · [Earlier shortlist](game-concepts/top-ten.md)
 
 12 December 2026 · Ten Roblox references · Research and prototypes only

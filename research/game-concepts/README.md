@@ -1,5 +1,7 @@
 # Which action earns another try?
 
+**[Mine a Rock for Gems and nine other one-action games](mine-a-rock-for-gems.md)** · December 13 · Ranked concepts and prototype pacing
+
 **[December 12 chart analysis and revised top ten](trend-shortlist-2026-12-12.md)** · [Earlier shortlist](top-ten.md)
 
 [36 candidates with scores and individual risks](candidates.csv)

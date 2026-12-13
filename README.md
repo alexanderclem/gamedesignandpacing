@@ -1,5 +1,7 @@
 # Game design and pacing
 
+**[Mine a Rock for Gems and nine other one-action games](research/game-concepts/mine-a-rock-for-gems.md)** · December 13 · Ranked concepts and prototype pacing
+
 **[December 12 chart analysis and revised top ten](research/game-concepts/trend-shortlist-2026-12-12.md)** · [Earlier shortlist](research/game-concepts/top-ten.md)
 
 Research on Roblox animal collection games and a small experiment in balancing an original progression loop.
