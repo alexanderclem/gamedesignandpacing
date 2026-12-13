@@ -1,0 +1,139 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tour pacing lab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;background:#f6f5ef;color:#142f33;padding:3vw;font:16px/1.45 system-ui}h1{font-size:clamp(34px,5vw,64px);letter-spacing:-.06em;margin:12px 0}h2{font-size:20px;margin:22px 0 9px}p{max-width:84ch}small,summary{font-size:14px}header{border-top:6px solid #154e48;padding:15px 0}header b{letter-spacing:.13em;font-size:12px}main{display:grid;grid-template-columns:255px minmax(0,1fr);gap:30px}aside,section{background:white;padding:18px;border:1px solid #d4ddd7;border-radius:12px}label{display:block;margin:12px 0;font-size:14px}output{float:right;font-weight:700}input[type=range]{width:100%;accent-color:#00755c}select,button{font:inherit;color:inherit;border:1px solid #adbfba;background:white;border-radius:6px;padding:6px 9px;cursor:pointer;margin:4px 0}button:hover{background:#e6eee9}table{border-collapse:collapse;font-size:14px;text-align:right;width:100%;font-variant-numeric:tabular-nums}td,th{padding:8px;border-bottom:1px solid #e1e9e6;white-space:nowrap}td:first-child,th:first-child{text-align:left}.wide{overflow:auto}.pick{background:#dbf4dc}.top{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.top b{display:block;font-size:clamp(21px,3vw,36px);letter-spacing:-.04em}.top div{border-top:3px solid #05745d;padding-top:8px}#bars div{display:grid;grid-template-columns:66px 1fr 53px;align-items:center;gap:8px;margin:8px 0;font-size:14px}i{height:16px;background:#167765;display:block;border-radius:3px}i:last-child{background:#167765}#bars div:nth-last-child(-n+2) i{background:#bc5c25}summary{cursor:pointer;font-weight:bold}#trace{max-height:350px} @media(max-width:760px){main{display:block}aside{margin-bottom:12px}section{padding:12px}.top{gap:6px}.top small{font-size:12px}}
+</style>
+<header><b>GAMEPLAY RESEARCH &nbsp; / &nbsp; EXPERIMENT 01</b><h1>How long does a tour take?</h1>
+<p>Compare seven strategies in a hypothetical six-stop animal band. Each run starts from zero. All times are minutes and seconds. These are simulated outcomes, with no live player data.</p></header>
+<main><aside><strong>Experiment settings</strong><p><button id=reset>Revised</button> <button id=initial>First pass</button> <button id=raw>No protection</button></p><div id=controls></div>
+<label><input type=checkbox id=start checked> Protect second discovery</label><label><input type=checkbox id=low> Redeem lowest missing first</label>
+<small>Zero repeats disables protection. Zero gig bonus keeps regular draws after a local set fills. Change a value to rerun 500 seeded trials per strategy.</small>
+</aside><section><label>Inspect strategy &nbsp;<select id=policy></select></label><div class=top id=summary></div>
+<h2>Median time from spawn</h2><div id=bars></div><small>Orange marks finishing the last set, then revisiting earlier stops to complete all 36.</small>
+<h2>Which strategy wins?</h2><div class=wide id=results></div>
+<p><small>Arrival is entry to stop 6. Full is all 36. P90 means 90% finished by that time. After set sums time between completing local sets and buying passage, including gigs. Repeat share includes regular draws through the last set, excluding revisit draws and redemptions.</small></p>
+<details open><summary>Strategy rules</summary><p id=explain></p></details>
+<h2>Where does progress slow?</h2><div class=wide id=gates></div><p><small>Cash lag starts when the local discovery quota is satisfied. Players can continue collecting during it. Medians are independent.</small></p>
+<details><summary>One seeded run · event ledger</summary><p>First trial. Entries show post-event balances rounded down. Revisit section records discoveries only. Rate shows the base band before the income slider.</p><div class=wide id=trace></div></details>
+<p><button id=csv>Export comparison CSV</button></p>
+<small>Offline calculator. All currency is simulated. Every execution checks the balance and active roster. The companion research notes specify transitions, assumptions and limitations.</small></section></main>
+<script>
+const base=[1,5,25,125,625,3125],cost=[470,1050,1800,2750,4300],needs=[3,3,4,4,4],rates=[1,2,3,5,8,14];
+const weights=[[43,27,16,9,4,1],[18,24,25,18,11,4]];
+const defaults={cycle:8,extra:4,skill:65,price:100,pity:8,passive:100,upgrade:100,gig:0,start:0,low:0};
+const policies=['Save','Tune','Seats','Both','Encore','Tour','Idle'];
+const revised={...defaults,gig:10,start:1};
+function run(c,policy,seed,trace=false){
+ let s=seed>>>0;
+ function rand(){s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
+ let states=[],all=[];let t=0,cash=0,income=0,slots=2,band=[],book=0,draws=0,miss=0,first=0,log=[],arr=[],gaps=[],dead=[],counts=[],paid=0,earned=0;
+ const note=(event)=>{if(trace)log.push([t,event,Math.floor(cash),income,book])};
+ function wait(dt){let amt=dt*income*c.passive/100;t+=dt;cash+=amt;earned+=amt}
+ function pay(v){if(cash+1e-7<v)throw Error("unaffordable");cash-=v;paid+=v;if(!first)first=t}
+ for(let z=0;z<6;z++){
+  let b=base[z],owned=new Set(),tuned=false,dups=0,gate=cost[z]*b*c.price/100, n=0,ready=null,full=null;
+  note("Arrive "+(z+1));
+  function recruit(i){
+   owned.add(i);book++;
+   let rate=b*rates[i];band.push(rate);band.sort((a,b)=>b-a);band=band.slice(0,slots);income=band.reduce((a,v)=>a+v,0);
+   if(owned.size===6)full=t;note("New "+(z+1)+"-"+(i+1));
+  }
+  function draw(){
+   draws++;
+   let r=rand()*100,i=0,w=weights[+tuned];while(i<5&&r>=w[i]){r-=w[i];i++}
+   if(z===0&&draws===1)i=0;if(z===0&&draws===2&&c.start&&i===0)i=1;
+   if(!owned.has(i))recruit(i);
+   else{
+    miss++;dups++;note("Repeat "+(z+1)+"-"+(i+1));
+    if(c.pity&&dups>=c.pity&&owned.size<6){
+     let j=c.low?0:5;while(owned.has(j))j+=c.low?1:-1;dups-=c.pity;note("Redeem");recruit(j)
+    }
+   }
+  }
+  while(n++<100000){
+   wait(c.cycle);
+   if(owned.size===6&&c.gig>0){
+    let tips=gate*c.gig/100;cash+=tips;earned+=tips;note("Gig")
+   }else draw();
+   if((policy==='Encore'||policy==='Tour')&&draws>1&&owned.size<6){
+    wait(c.extra);if(rand()*100<c.skill)draw();else note("Missed encore")
+   }
+   if(z===5&&owned.size===6)break;
+   if(z<5&&owned.size>=needs[z]){
+    if(ready===null)ready=t;
+    if(policy==='Idle'&&cash<gate&&income*c.passive>0)wait(Math.ceil((gate-cash)*100/(income*c.passive)));
+    if(cash+1e-7>=gate){pay(gate);note("Travel");break}
+   }
+   let seat=[60,300,1750,12000][slots-2]*c.upgrade/100;
+   if(['Seats','Both','Tour'].includes(policy)&&slots<6&&slots<=z+2&&band.length===slots&&cash>=seat){
+    pay(seat);slots++;
+    // Refill from the entire permanent catalog, including earlier stops.
+    band=all.concat([...owned].map(i=>rates[i]*b)).sort((a,b)=>b-a).slice(0,slots);income=band.reduce((a,v)=>a+v,0);note('Add seat')
+   }
+   let price=95*b*c.upgrade/100;
+   if(['Tune','Both','Tour'].includes(policy)&&!tuned&&owned.size<6&&cash>=price){
+    pay(price);tuned=true;note("Tune")
+   }
+  }
+  if(n>=100000)throw Error("stalled");
+  states.push({owned,tuned,dups});all.push(...[...owned].map(i=>rates[i]*b));
+  dead.push(full===null?0:t-full);arr.push(t);counts.push(book);gaps.push(ready===null?0:t-ready);
+  if(Math.abs(earned-paid-cash)>.001||book!==all.length||income!==all.slice().sort((a,b)=>b-a).slice(0,slots).reduce((a,b)=>a+b,0))throw Error("ledger");
+ }
+ const before=book,mainDraws=draws,mainMiss=miss;
+ for(let z=0;z<5;z++){
+  let {owned,tuned,dups}=states[z];
+  function add(i){
+    owned.add(i);book++;all.push(base[z]*rates[i]);
+    income=all.slice().sort((a,b)=>b-a).slice(0,slots).reduce((a,v)=>a+v,0);note("Backfill "+(z+1)+"-"+(i+1))
+  }
+  function back(){
+    let r=rand()*100,i=0,w=weights[+tuned];while(i<5&&r>=w[i]){r-=w[i];i++}
+    if(!owned.has(i))add(i);
+    else if(c.pity&&++dups>=c.pity){dups-=c.pity;let j=c.low?0:5;while(owned.has(j))j+=c.low?1:-1;add(j)}
+  }
+  if(owned.size<6)note("Return "+(z+1))
+  while(owned.size<6){
+    wait(c.cycle);back();
+    if((policy==='Encore'||policy==='Tour')&&owned.size<6){wait(c.extra);if(rand()*100<c.skill)back()}
+  }
+ }
+ if(book!==36||Math.abs(earned-paid-cash)>.01)throw Error("collection")
+ return {complete:t,before,arr,dead,gaps,counts,first,draws:mainDraws,miss:mainMiss,income,book,log}
+}
+function quant(a,p){a.sort((a,b)=>a-b);return a[Math.ceil(p*a.length)-1]}
+function batch(c,policy,N=500){
+ const a=Array.from({length:N},(_,i)=>run(c,policy,Math.imul(i+1,2654435761)));
+ const q=(f,p=.5)=>quant(a.map(f),p);
+ return {policy,complete:q(x=>x.complete),complete90:q(x=>x.complete,.9),before:q(x=>x.before),dead:q(x=>x.dead.reduce((a,b)=>a+b,0)),first:q(x=>x.first),p10:q(x=>x.arr[4],.1),p90:q(x=>x.arr[4],.9),arr:base.map((_,i)=>q(x=>x.arr[i])),gaps:cost.map((_,i)=>q(x=>x.gaps[i])),book:q(x=>x.counts[4]),draws:q(x=>x.draws),finish90:q(x=>x.arr[5],.9),repeat:Math.round(100*a.reduce((v,x)=>v+x.miss,0)/a.reduce((v,x)=>v+x.draws,0))}
+}
+const $=id=>document.getElementById(id);
+const fields=[['cycle','Call length',4,18,1,'s'],['extra','Encore length',1,8,1,'s'],['skill','Encore success',0,100,5,'%'],['price','Travel prices',50,250,10,'%'],['upgrade','Upgrade prices',50,300,10,'%'],['passive','Band income',25,200,5,'%'],['pity','Repeats to redeem',0,24,1,''],['gig','Gig share of fare',0,25,1,'%']];
+const desc=['Save cash for travel.','Buy a local odds upgrade at each stop when affordable.','Add one permanent seat per eligible stop until six.','Buy seats then local odds upgrades.','Save for travel and always attempt an eligible encore.','Buy both upgrades and attempt every eligible encore.','Wait for income once the local quota is met. Resume play on arrival. No upgrades.'];
+$('controls').innerHTML=fields.map(([k,l,min,max,step])=>'<label>'+l+' <output id="o'+k+'"></output><input type=range id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></label>').join('');
+$('policy').innerHTML=policies.map(p=>'<option>'+p+'</option>').join('');$('policy').value='Tour';
+const fmt=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+const table=(heads,rows)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(r[0]===$('policy').value?'pick':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+let rows,c;
+function refresh(){
+ c={start:+$('start').checked,low:+$('low').checked};
+ fields.forEach(([k,l,m,n,s,u])=>{c[k]=+$ (k).value;$('o'+k).textContent=c[k]+u});
+ rows=policies.map(p=>batch(c,p));show()
+}
+function show(){
+ let i=policies.indexOf($('policy').value),a=rows[i];
+ $('explain').textContent=desc[i]+' Travel takes priority once affordable and eligible. No return-trip upgrades.';
+ $('summary').innerHTML=[['First purchase',a.first],['Last stop',a.arr[4]],['All 36 · P90',a.complete90]].map(([k,v])=>'<div><small>'+k+'</small><b>'+fmt(v)+'</b></div>').join('');
+ $('bars').innerHTML=[...a.arr,a.complete].map((v,j)=>'<div><span>'+(j<5?'Stop '+(j+2):j===5?'Last set':'All 36')+'</span><i style="width:'+100*v/a.complete+'%"></i>'+fmt(v)+'</div>').join('');
+ $('results').innerHTML=table(['Strategy','Arrival','Full','Full P90','After set','Repeats'],rows.map(x=>[x.policy,...[x.arr[4],x.complete,x.complete90,x.dead].map(fmt),x.repeat+'%']));
+ $('gates').innerHTML=table(['Passage','Fare','Local quota','Cash lag','Arrival'],cost.map((v,j)=>[(j+1)+' → '+(j+2),(v*base[j]*c.price/100).toLocaleString('en-US'),needs[j]+'/6',fmt(a.gaps[j]),fmt(a.arr[j])]));
+ $('trace').innerHTML=table(['Time','Event','Cash','Base /s','Book'],run(c,a.policy,2654435761,true).log.map(([t,...r])=>[fmt(t),...r]));
+}
+function preset(p){for(let [k] of fields)$(k).value=p[k];$('start').checked=!!p.start;$('low').checked=!!p.low;refresh()}
+$('reset').onclick=()=>preset(revised);$('initial').onclick=()=>preset(defaults);$('raw').onclick=()=>preset({...revised,pity:0});
+$('policy').onchange=show;document.querySelector('aside').onchange=refresh;
+for(let [k,,,,,u] of fields)$(k).oninput=()=>$('o'+k).textContent=$(k).value+u;
+$('csv').onclick=()=>{let keys=['policy','first','p10','p90','complete','complete90','dead','repeat','book','before','draws'];
+let data=[keys.concat(['arrival2','arrival3','arrival4','arrival5','arrival6','lastSet'],Object.keys(c)).join(','),...rows.map(r=>keys.map(k=>r[k]).concat(r.arr,Object.values(c)).join(','))].join('\n');
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download='tour-seconds.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+preset(revised);
+</script></html>
