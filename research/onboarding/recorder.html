@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opening session log</title>
+<style>
+body{max-width:840px;margin:3em auto;padding:0 16px;background:#f7f6f0;color:#123334;font:16px/1.5 system-ui}
+h1{font-size:34px;margin:0}button,input,select{font:inherit;padding:8px;margin:4px;border:1px solid #78918f;border-radius:6px;background:white;color:inherit;max-width:90%}
+button{cursor:pointer}button:hover,button:focus{background:#c3eada}button:disabled{opacity:.5}
+fieldset{border:0;padding:8px 0}legend{font-weight:700}#timer{display:inline-block;font-size:32px;font-variant-numeric:tabular-nums}
+#history{max-height:250px;overflow:auto}#status{font-weight:bold}small{display:block}
+</style>
+<h1>First 30 minutes</h1>
+<p>Local observer log. Use anonymous run codes. Export before closing this page. No data is sent or saved automatically.</p>
+<label>Run <input id="run" placeholder="garden-fresh-touch-01"></label>
+<label>Mode <select id="mode"><option>Live</option><option>Replay</option></select></label>
+<p><button id="begin">Start log</button> <output id="timer">00:00</output> <label id="manual" hidden>Replay second <input id="sec" type="number" min="0" max="1800" value="0"></label></p>
+<label>Optional note <input id="note" placeholder="goal ID, rate or reason"></label>
+<fieldset id="states" disabled><legend>Change activity</legend></fieldset>
+<fieldset id="events" disabled><legend>Mark an event</legend></fieldset>
+<div role="status" id="status">Waiting to start</div>
+<button disabled id="undo">Undo last mark</button><button disabled id="end">Finish at this second</button>
+<button disabled id="log">Events CSV</button><button disabled id="grid">Seconds CSV</button>
+<small>Replay time is relative to first control. Move forward only. Mark gaps with Missing. Finish at 1800 for a complete replay. At early exit log Exit, then finish. Unobserved time stays blank in the activity column.</small>
+<ol id="history"></ol>
+<script>
+const $=id=>document.getElementById(id)
+const stamp=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
+const records=[]
+let start,stop=null,interval
+function now(){
+ return $('mode').value==='Live'?Math.min(1800,Math.floor((performance.now()-start)/1000)):$('sec').valueAsNumber
+}
+function paint(){
+ const state=records.filter(e=>e.kind==='state').at(-1)
+ $('status').textContent=(stop===null?'Activity · '+state.label:'Finished · '+stamp(stop))+' / '+records.length+' marks'
+ $('undo').disabled=stop!==null||records.length<=1
+ $('history').replaceChildren(...records.slice().reverse().map(e=>{
+  const li=document.createElement('li')
+  li.textContent=stamp(e.t)+' · '+e.label+' '+e.note
+  return li
+ }))
+}
+function mark(kind,label,t=now()){
+ if(!Number.isInteger(t)||t<0||t>1800||t<(records.at(-1)?.t??0)){
+  $('status').textContent='Choose a whole second at or after the last mark, up to 1800.'
+  return false
+ }
+ records.push({t,kind,label,note:$('note').value})
+ $('timer').textContent=stamp(t)
+ $('note').value=''
+ paint()
+ return true
+}
+for(const [kind,list] of [['state','Active|Forced wait|Watching|Travel|Menu|Missing'],['event','First input|Result|Earning|Retry|Offer|Affordable|Purchase|Changed outcome|Region|Duplicate|Failure|Recovery|Optional goal|Background start|Background end|Exit|Note']]){
+ for(const label of list.split('|')){
+  const btn=document.createElement('button')
+  btn.textContent=label
+  btn.onclick=()=>mark(kind,label)
+  $(kind+'s').append(btn)
+ }
+}
+$('begin').onclick=()=>{
+ if(!$('run').value.trim())return $('run').focus()
+ for(let id of ['run','mode','begin'])$(id).disabled=true
+ for(let id of ['events','states','end','log','grid'])$(id).disabled=false
+ start=performance.now()
+ $('manual').hidden=$('mode').value==='Live'
+ mark('state','Active',0)
+ if($('manual').hidden)interval=setInterval(()=>{
+  $('timer').textContent=stamp(now())
+  if(now()>=1800)finish(1800)
+ },250)
+}
+function finish(t){
+ if(!mark('end','End',t))return
+ stop=t
+ clearInterval(interval)
+ for(let id of ['events','states','end','sec'])$(id).disabled=true
+ paint()
+}
+$('end').onclick=()=>finish(now())
+$('undo').onclick=()=>{if(records.length>1)records.pop();paint()}
+function seconds(rows,limit){
+ let j=0,state='Missing'
+ return Array.from({length:1800},(_,t)=>{
+  let events=[]
+  while(j<rows.length&&rows[j].t===t){
+   let e=rows[j++]
+   if(e.kind==='state')state=e.label
+   if(e.kind==='event')events.push(e.label)
+  }
+  let covered=t<limit&&state!=='Missing'
+  return [t,Number(covered),covered?state:'',events.join('|')]
+ })
+}
+function download(name,data){
+ const clean=x=>'"'+String(x).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"'
+ const csv=data.map(r=>r.map(clean).join(',')).join('\r\n')
+ const el=document.createElement('a')
+ el.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
+ el.download=name+'.csv'
+ el.click()
+ setTimeout(()=>URL.revokeObjectURL(el.href),1000)
+}
+$('log').onclick=()=>download('events',[['run','mode','second','kind','label','note'],...records.map(r=>[$('run').value,$('mode').value,r.t,r.kind,r.label,r.note])])
+$('grid').onclick=()=>download('seconds',[['run','second','covered','activity','marks'],...seconds(records,stop??now()).map(r=>[$('run').value,...r])])
+</script></html>
